@@ -2,6 +2,8 @@
 
 A multi-agent AI customer support system built using CrewAI, LangGraph, RAG, and Streamlit.
 
+---
+
 ## Features
 
 - Multi-agent workflow
@@ -14,20 +16,26 @@ A multi-agent AI customer support system built using CrewAI, LangGraph, RAG, and
 - Conversation logging
 - LangGraph workflow orchestration
 
+---
+
 ## Tech Stack
 
 - Python
 - CrewAI
 - LangGraph
 - LangChain
-- ChromaDB
+- FAISS
 - HuggingFace Embeddings
 - NVIDIA LLM API
 - Streamlit
 
+---
+
 ## Architecture Diagram
 
 ![Architecture Diagram](assets/architecture.png)
+
+---
 
 ## Workflow
 
@@ -38,9 +46,92 @@ A multi-agent AI customer support system built using CrewAI, LangGraph, RAG, and
 5. Escalation agent determines if human review is needed
 6. Conversation stored in logs
 
-## Run Project
+---
+
+## Streamlit Dashboard
+
+### Running Application Screenshot
+
+![Dashboard Screenshot](assets/dashboard.png)
+
+---
+
+## Public Demo Link
+
+Live Demo: https://badge-exact-reflector.ngrok-free.dev
+
+---
+
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/NivethaRenganayagi/ai-customer-system-support
+cd ai-customer-support-system
+```
+
+Create virtual environment:
+
+```bash
+python -m venv venv
+source venv/bin/activate
+```
 
 Install dependencies:
 
 ```bash
 pip install -r requirements.txt
+```
+
+
+---
+
+## Run Project
+
+Run Streamlit app:
+
+```bash
+streamlit run app.py
+```
+
+---
+
+## Project Structure
+
+```text
+agents/
+rag/
+workflows/
+logs/
+assets/
+app.py
+main.py
+requirements.txt
+README.md
+```
+
+---
+
+## Example Queries
+
+- "I need refund for duplicate payment"
+- "My payment failed but money was deducted"
+- "I want to cancel my subscription"
+- "I did not receive password reset email"
+
+---
+
+## Future Improvements
+
+- Add authentication
+- Add real database integration
+- Add analytics dashboard
+- Add voice support
+- Deploy permanently to cloud
+
+---
+
+## Author
+
+Nivetha Renganayagi
