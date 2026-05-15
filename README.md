@@ -33,7 +33,7 @@ A multi-agent AI customer support system built using CrewAI, LangGraph, RAG, and
 
 ## Architecture Diagram
 
-![Architecture Diagram](assets/architecture.png)
+![Architecture Diagram](architecture.png)
 
 ---
 
@@ -52,7 +52,7 @@ A multi-agent AI customer support system built using CrewAI, LangGraph, RAG, and
 
 ### Running Application Screenshot
 
-![Dashboard Screenshot](assets/dashboard.png)
+![Dashboard Screenshot](dashboard.png)
 
 ---
 
