@@ -1,7 +1,10 @@
 import streamlit as st
+<<<<<<< HEAD
 from dotenv import load_dotenv
 
 load_dotenv()
+=======
+>>>>>>> d958e8de358b73834e0813c8edd564a9bd7b2855
 
 from workflows.support_workflow import app as workflow_app
 

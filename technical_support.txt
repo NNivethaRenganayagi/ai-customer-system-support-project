@@ -1,0 +1,2 @@
+Technical issues should include screenshots and error messages.
+Critical outages are escalated immediately.

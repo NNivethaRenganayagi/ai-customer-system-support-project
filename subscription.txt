@@ -1,0 +1,2 @@
+Users can cancel subscriptions from the billing settings page.
+Subscriptions remain active until the end of the billing cycle.
