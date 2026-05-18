@@ -1,13 +1,14 @@
 import json
 import os
-import uuid
 
 from datetime import datetime
+
 
 LOG_FILE = "logs/conversations.json"
 
 
 def save_conversation(
+    ticket_id,
     query,
     triage,
     response,
@@ -15,30 +16,26 @@ def save_conversation(
     final_status
 ):
 
-    # Create logs folder
-    os.makedirs("logs", exist_ok=True)
+    # CREATE LOGS FOLDER
+    os.makedirs(
+        "logs",
+        exist_ok=True
+    )
 
-    # Conversation object
+    # CONVERSATION OBJECT
     conversation = {
-
-        "conversation_id": str(uuid.uuid4()),
-
+        "ticket_id": ticket_id,
         "timestamp": datetime.now().strftime(
             "%Y-%m-%d %H:%M:%S"
         ),
-
         "query": query,
-
         "triage": triage,
-
         "response": response,
-
         "escalation": escalation,
-
         "final_status": final_status
     }
 
-    # Load existing logs
+    # LOAD EXISTING LOGS
     if os.path.exists(LOG_FILE):
 
         with open(LOG_FILE, "r") as file:
@@ -52,10 +49,10 @@ def save_conversation(
     else:
         conversations = []
 
-    # Append conversation
+    # APPEND NEW CONVERSATION
     conversations.append(conversation)
 
-    # Save logs
+    # SAVE UPDATED LOGS
     with open(LOG_FILE, "w") as file:
 
         json.dump(
@@ -64,4 +61,6 @@ def save_conversation(
             indent=4
         )
 
-    print("\nConversation saved successfully!")
+    print(
+        "\nConversation saved successfully!"
+    )
