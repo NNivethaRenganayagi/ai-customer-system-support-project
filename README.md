@@ -33,11 +33,7 @@ A multi-agent AI customer support system built using CrewAI, LangGraph, RAG, and
 
 ## Architecture Diagram
 
-<<<<<<< HEAD
 ![Architecture Diagram](assets/architecture.png)
-=======
-![Architecture Diagram](architecture.png)
->>>>>>> d958e8de358b73834e0813c8edd564a9bd7b2855
 
 ---
 
@@ -56,11 +52,9 @@ A multi-agent AI customer support system built using CrewAI, LangGraph, RAG, and
 
 ### Running Application Screenshot
 
-<<<<<<< HEAD
+
 ![Dashboard Screenshot](assets/dashboard.png)
-=======
-![Dashboard Screenshot](dashboard.png)
->>>>>>> d958e8de358b73834e0813c8edd564a9bd7b2855
+
 
 ---
 
@@ -143,9 +137,3 @@ README.md
 ## Author
 
 Nivetha Renganayagi
-<<<<<<< HEAD
-
-
-
-=======
->>>>>>> d958e8de358b73834e0813c8edd564a9bd7b2855
