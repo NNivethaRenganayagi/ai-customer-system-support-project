@@ -3,11 +3,13 @@ import pandas as pd
 import speech_recognition as sr
 import uuid
 
+from utils.memory import get_user_history
 from workflows.support_workflow import app as workflow_app
 from auth import (
     verify_user,
     add_user,
-    user_exists
+    user_exists,
+    create_default_admin
 )
 from utils.logger import save_conversation
 
@@ -21,6 +23,8 @@ st.set_page_config(
 st.title("🤖 AI Customer Support Agent System")
 
 st.markdown("---")
+# INITIALIZE DATABASE + ADMIN
+create_default_admin()
 
 
 # VOICE INPUT
@@ -217,6 +221,11 @@ if voice_button:
 # PROCESS QUERY
 if query and query.strip():
 
+    # GET USER HISTORY
+    user_history = get_user_history(
+        st.session_state.username
+    )
+
     # GENERATE TICKET ID
     ticket_id = str(uuid.uuid4())[:8]
 
@@ -230,7 +239,8 @@ if query and query.strip():
     with st.spinner("AI agents processing request..."):
 
         result = workflow_app.invoke({
-            "query": query
+            "query": query,
+            "history": user_history
         })
 
     # STORE AI RESPONSE
@@ -309,6 +319,7 @@ if query and query.strip():
 
     # SAVE CONVERSATION LOG
     save_conversation(
+        username=st.session_state.username,
         ticket_id=ticket_id,
         query=query,
         triage=result["intent"],
