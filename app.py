@@ -3,15 +3,18 @@ import pandas as pd
 import speech_recognition as sr
 import uuid
 
-from utils.memory import get_user_history
 from workflows.support_workflow import app as workflow_app
+
 from auth import (
     verify_user,
     add_user,
     user_exists,
     create_default_admin
 )
+
 from utils.logger import save_conversation
+from utils.memory import get_user_history
+from utils.sentiment import analyze_sentiment
 
 
 # PAGE CONFIG
@@ -23,6 +26,8 @@ st.set_page_config(
 st.title("🤖 AI Customer Support Agent System")
 
 st.markdown("---")
+
+
 # INITIALIZE DATABASE + ADMIN
 create_default_admin()
 
@@ -221,13 +226,13 @@ if voice_button:
 # PROCESS QUERY
 if query and query.strip():
 
+    # GENERATE TICKET ID
+    ticket_id = str(uuid.uuid4())[:8]
+
     # GET USER HISTORY
     user_history = get_user_history(
         st.session_state.username
     )
-
-    # GENERATE TICKET ID
-    ticket_id = str(uuid.uuid4())[:8]
 
     # STORE USER MESSAGE
     st.session_state.messages.append({
@@ -243,6 +248,34 @@ if query and query.strip():
             "history": user_history
         })
 
+    # AI SENTIMENT ANALYSIS
+    sentiment_result = analyze_sentiment(
+        query
+    )
+
+    sentiment = sentiment_result[
+        "sentiment"
+    ]
+
+    # UPDATE DASHBOARD
+    if sentiment == "Positive":
+
+        st.session_state.stats[
+            "positive"
+        ] += 1
+
+    elif sentiment == "Negative":
+
+        st.session_state.stats[
+            "negative"
+        ] += 1
+
+    else:
+
+        st.session_state.stats[
+            "neutral"
+        ] += 1
+
     # STORE AI RESPONSE
     st.session_state.messages.append({
         "role": "assistant",
@@ -250,7 +283,8 @@ if query and query.strip():
         "content": result["response"],
         "intent": result["intent"],
         "priority": result["priority"],
-        "confidence": result["confidence"]
+        "confidence": result["confidence"],
+        "sentiment": sentiment
     })
 
     # STORE ESCALATION STATUS
@@ -274,48 +308,6 @@ if query and query.strip():
         st.session_state.stats["escalations"] += 1
     else:
         st.session_state.stats["resolved"] += 1
-
-    # SENTIMENT ANALYSIS
-    lower_query = query.lower()
-
-    negative_words = [
-        "angry",
-        "refund",
-        "bad",
-        "worst",
-        "fraud",
-        "hate",
-        "cancel",
-        "terrible",
-        "suing",
-        "sue",
-        "lawsuit",
-        "court",
-        "lawyer",
-        "privacy",
-        "breach",
-        "leaked",
-        "data leak",
-        "security issue",
-        "complaint"
-    ]
-
-    positive_words = [
-        "thanks",
-        "good",
-        "great",
-        "happy",
-        "excellent"
-    ]
-
-    if any(word in lower_query for word in negative_words):
-        st.session_state.stats["negative"] += 1
-
-    elif any(word in lower_query for word in positive_words):
-        st.session_state.stats["positive"] += 1
-
-    else:
-        st.session_state.stats["neutral"] += 1
 
     # SAVE CONVERSATION LOG
     save_conversation(
@@ -452,6 +444,9 @@ for message in st.session_state.messages:
 
                 st.write("⚠️ Priority:")
                 st.warning(message["priority"])
+
+                st.write("😊 Sentiment:")
+                st.info(message["sentiment"])
 
                 st.write("Confidence Score:")
 

@@ -25,7 +25,7 @@ def save_conversation(
 
     # CONVERSATION OBJECT
     conversation = {
-        "username"=username
+        "username": username,
         "ticket_id": ticket_id,
         "timestamp": datetime.now().strftime(
             "%Y-%m-%d %H:%M:%S"
