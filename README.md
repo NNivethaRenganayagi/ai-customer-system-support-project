@@ -82,11 +82,7 @@ The system automates customer query handling, ticket escalation, sentiment analy
 
 ### Running Application Screenshot
 
-![Dashboard Screenshot](assets/dashboard1.png)
-(assets/dashboard2.png)
-(assets/dashboard3.png)
-(assets/dashboard4.png)
-(assets/dashboard5.png)
+![Dashboard Screenshot](assets/dashboard1.png)(assets/dashboard2.png)(assets/dashboard3.png)(assets/dashboard4.png)(assets/dashboard5.png)
 
 ---
 
