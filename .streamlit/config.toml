@@ -2,9 +2,3 @@
 headless = true
 enableCORS = false
 port = 10000
-
-[server]
-headless = false
-
-[browser]
-gatherUsageStats = false
