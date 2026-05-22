@@ -1,34 +1,36 @@
-import json
 import os
 
+LOG_FILE = "logs/conversations.txt"
 
-LOG_FILE = "logs/conversations.json"
 
-
-# GET USER CONVERSATION HISTORY
 def get_user_history(username):
 
     if not os.path.exists(LOG_FILE):
-        return []
 
-    with open(LOG_FILE, "r") as file:
+        return ""
 
-        try:
-            conversations = json.load(file)
+    with open(
+        LOG_FILE,
+        "r",
+        encoding="utf-8"
+    ) as file:
 
-        except json.JSONDecodeError:
-            return []
+        logs = file.read()
 
-    user_history = []
+    user_sections = []
 
-    for convo in conversations:
+    sections = logs.split(
+        "=================================================="
+    )
 
-        if convo.get("username") == username:
+    for section in sections:
 
-            user_history.append({
-                "query": convo.get("query"),
-                "response": convo.get("response"),
-                "ticket_id": convo.get("ticket_id")
-            })
+        if f"User: {username}" in section:
 
-    return user_history[-5:]
+            user_sections.append(section)
+
+    recent_history = "\n".join(
+        user_sections[-3:]
+    )
+
+    return recent_history

@@ -1,10 +1,9 @@
-import json
 import os
 
 from datetime import datetime
 
 
-LOG_FILE = "logs/conversations.json"
+LOG_FILE = "logs/conversations.txt"
 
 
 def save_conversation(
@@ -17,52 +16,70 @@ def save_conversation(
     final_status
 ):
 
-    # CREATE LOGS FOLDER
     os.makedirs(
         "logs",
         exist_ok=True
     )
 
-    # CONVERSATION OBJECT
-    conversation = {
-        "username": username,
-        "ticket_id": ticket_id,
-        "timestamp": datetime.now().strftime(
-            "%Y-%m-%d %H:%M:%S"
-        ),
-        "query": query,
-        "triage": triage,
-        "response": response,
-        "escalation": escalation,
-        "final_status": final_status
-    }
+    with open(
+        LOG_FILE,
+        "a",
+        encoding="utf-8"
+    ) as file:
 
-    # LOAD EXISTING LOGS
-    if os.path.exists(LOG_FILE):
+        file.write(
+            f"""
+==================================================
+Timestamp: {datetime.now()}
+User: {username}
+Ticket ID: {ticket_id}
 
-        with open(LOG_FILE, "r") as file:
+Customer Query:
+{query}
 
-            try:
-                conversations = json.load(file)
+Detected Intent:
+{triage}
 
-            except json.JSONDecodeError:
-                conversations = []
+AI Response:
+{response}
 
-    else:
-        conversations = []
+Escalated:
+{escalation}
 
-    # APPEND NEW CONVERSATION
-    conversations.append(conversation)
+Final Status:
+{final_status}
+==================================================
 
-    # SAVE UPDATED LOGS
-    with open(LOG_FILE, "w") as file:
-
-        json.dump(
-            conversations,
-            file,
-            indent=4
+"""
         )
 
-    print(
-        "\nConversation saved successfully!"
+# LOAD CONVERSATIONS
+def load_conversations():
+
+    if not os.path.exists(LOG_FILE):
+
+        return []
+
+    with open(
+        LOG_FILE,
+        "r",
+        encoding="utf-8"
+    ) as file:
+
+        logs = file.read()
+
+    conversations = logs.split(
+        "=================================================="
     )
+
+    cleaned = []
+
+    for convo in conversations:
+
+        convo = convo.strip()
+
+        if convo:
+
+            cleaned.append(convo)
+
+    return cleaned

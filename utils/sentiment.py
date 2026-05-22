@@ -1,34 +1,61 @@
-from transformers import pipeline
-
-
-# LOAD SENTIMENT MODEL
-sentiment_pipeline = pipeline(
-    "sentiment-analysis"
-)
-
-
-# ANALYZE SENTIMENT
 def analyze_sentiment(text):
 
-    result = sentiment_pipeline(text)[0]
+    text_lower = text.lower()
 
-    label = result["label"]
+    negative_words = [
+        "angry",
+        "bad",
+        "worst",
+        "hate",
+        "terrible",
+        "lawsuit",
+        "suing",
+        "fraud",
+        "leak",
+        "security",
+        "not working",
+        "broken",
+        "issue",
+        "problem",
+        "complaint"
+    ]
 
-    score = result["score"]
+    positive_words = [
+        "good",
+        "great",
+        "excellent",
+        "thanks",
+        "awesome",
+        "perfect",
+        "happy",
+        "love"
+    ]
 
-    # NORMALIZE LABELS
-    if label.upper() == "POSITIVE":
+    negative_score = sum(
+        word in text_lower
+        for word in negative_words
+    )
 
-        sentiment = "Positive"
+    positive_score = sum(
+        word in text_lower
+        for word in positive_words
+    )
 
-    elif label.upper() == "NEGATIVE":
+    if negative_score > positive_score:
 
-        sentiment = "Negative"
+        return {
+            "sentiment": "Negative",
+            "score": 0.85
+        }
 
-    else:
-        sentiment = "Neutral"
+    elif positive_score > negative_score:
+
+        return {
+            "sentiment": "Positive",
+            "score": 0.90
+        }
 
     return {
-        "sentiment": sentiment,
-        "score": score
+        "sentiment": "Neutral",
+        "score": 0.60
     }

@@ -11,10 +11,11 @@ __pycache__/
 # Logs
 logs/
 
-# Vector Database
-vectorstore/
 
 # OS Files
 .DS_Store
 
 users.db
+vector_store/
+faiss_index/
+.streamlit/

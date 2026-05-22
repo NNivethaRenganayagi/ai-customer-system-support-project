@@ -1,15 +1,15 @@
 import sqlite3
 import hashlib
-
+import os
 
 DB_NAME = "users.db"
 
 
-# CREATE DATABASE
+# =====================================================
+# DATABASE INIT
+# =====================================================
 def init_db():
-
     conn = sqlite3.connect(DB_NAME)
-
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -24,19 +24,18 @@ def init_db():
     conn.close()
 
 
+# =====================================================
 # HASH PASSWORD
+# =====================================================
 def hash_password(password):
-
-    return hashlib.sha256(
-        password.encode()
-    ).hexdigest()
+    return hashlib.sha256(password.encode()).hexdigest()
 
 
-# ADD USER
+# =====================================================
+# ADD / UPDATE USER
+# =====================================================
 def add_user(username, password, role):
-
     conn = sqlite3.connect(DB_NAME)
-
     cursor = conn.cursor()
 
     hashed = hash_password(password)
@@ -50,11 +49,11 @@ def add_user(username, password, role):
     conn.close()
 
 
-# VERIFY USER
+# =====================================================
+# VERIFY USER LOGIN
+# =====================================================
 def verify_user(username, password):
-
     conn = sqlite3.connect(DB_NAME)
-
     cursor = conn.cursor()
 
     hashed = hash_password(password)
@@ -67,14 +66,14 @@ def verify_user(username, password):
     result = cursor.fetchone()
 
     conn.close()
-
     return result
 
-# CHECK IF USER EXISTS
+
+# =====================================================
+# CHECK USER EXISTS
+# =====================================================
 def user_exists(username):
-
     conn = sqlite3.connect(DB_NAME)
-
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -85,18 +84,21 @@ def user_exists(username):
     result = cursor.fetchone()
 
     conn.close()
-
     return result is not None
 
-# CREATE DEFAULT ADMIN
-def create_default_admin():
 
+# =====================================================
+# DEFAULT ADMIN (NOW FROM ENV)
+# =====================================================
+def create_default_admin():
     init_db()
 
-    if not user_exists("admin"):
+    admin_username = os.getenv("ADMIN_USERNAME", "admin")
+    admin_password = os.getenv("ADMIN_PASSWORD", "admin123")
 
+    if not user_exists(admin_username):
         add_user(
-            "admin",
-            "admin123",
+            admin_username,
+            admin_password,
             "admin"
         )

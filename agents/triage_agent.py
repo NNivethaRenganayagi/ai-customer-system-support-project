@@ -1,32 +1,82 @@
-def classify_query(query):
-    query = query.lower()
+from openai import OpenAI
 
-    if "refund" in query or "payment" in query:
+from dotenv import load_dotenv
+
+import os
+
+
+load_dotenv()
+
+
+client = OpenAI(
+    base_url="https://integrate.api.nvidia.com/v1",
+    api_key=os.getenv("NVIDIA_API_KEY")
+)
+
+
+def classify_issue(query):
+
+    query_lower = query.lower()
+
+    # SECURITY / LEGAL
+    if any(word in query_lower for word in [
+        "hack",
+        "data leak",
+        "privacy",
+        "security",
+        "suing",
+        "lawsuit",
+        "court",
+        "lawyer"
+    ]):
+
         return {
-            "intent": "billing",
-            "priority": "high"
+            "intent": "Security Breach / Legal Complaint",
+            "priority": "High"
         }
 
-    elif "password" in query or "login" in query:
+    # BILLING
+    elif any(word in query_lower for word in [
+        "refund",
+        "payment",
+        "charged",
+        "billing",
+        "subscription"
+    ]):
+
         return {
-            "intent": "account",
-            "priority": "medium"
+            "intent": "Billing Issue",
+            "priority": "Medium"
         }
 
-    elif "subscription" in query or "cancel" in query:
+    # TECHNICAL
+    elif any(word in query_lower for word in [
+        "error",
+        "bug",
+        "not working",
+        "failed",
+        "issue"
+    ]):
+
         return {
-            "intent": "subscription",
-            "priority": "medium"
+            "intent": "Technical Support",
+            "priority": "Medium"
         }
 
-    elif "error" in query or "bug" in query:
+    # ACCOUNT
+    elif any(word in query_lower for word in [
+        "login",
+        "password",
+        "account"
+    ]):
+
         return {
-            "intent": "technical",
-            "priority": "high"
+            "intent": "Account Support",
+            "priority": "Low"
         }
 
-    else:
-        return {
-            "intent": "general",
-            "priority": "low"
-        }
+    # DEFAULT
+    return {
+        "intent": "General Customer Support",
+        "priority": "Low"
+    }

@@ -1,47 +1,73 @@
-def check_escalation(query, response, docs):
+def should_escalate(
+    query,
+    intent,
+    priority,
+    sentiment
+):
 
     query_lower = query.lower()
 
-    escalation_keywords = [
-        "refund",
+    # SECURITY / LEGAL ESCALATION
+    critical_keywords = [
+        "suing",
         "lawsuit",
-        "angry",
-        "complaint",
-        "cancel immediately",
-        "fraud",
-        "legal",
-        "sue",
-        "not happy",
-        "bad service",
-        "manager",
-        "payment",
-        "billing",
-        "cancel account"
+        "lawyer",
+        "court",
+        "data leak",
+        "privacy breach",
+        "hack",
+        "security breach",
+        "fraud"
     ]
 
-    # Rule 1: Sensitive keywords
-    for keyword in escalation_keywords:
-        if keyword in query_lower:
-            return {
-                "escalate": True,
-                "reason": f"Sensitive issue detected: {keyword}"
-            }
+    if any(
+        word in query_lower
+        for word in critical_keywords
+    ):
 
-    # Rule 2: No relevant docs
-    if len(docs) == 0:
         return {
             "escalate": True,
-            "reason": "No relevant documents found"
+            "reason": (
+                "Critical legal/security issue detected"
+            ),
+            "final_status": (
+                "Escalated to Human Support"
+            ),
+            "confidence": 0.98
         }
 
-    # Rule 3: Very short AI response
-    if len(response) < 40:
+    # HIGH PRIORITY
+    if priority == "High":
+
         return {
             "escalate": True,
-            "reason": "Low-quality AI response"
+            "reason": (
+                "High priority issue detected"
+            ),
+            "final_status": (
+                "Escalated to Human Support"
+            ),
+            "confidence": 0.92
         }
 
+    # NEGATIVE SENTIMENT
+    if sentiment == "Negative":
+
+        return {
+            "escalate": True,
+            "reason": (
+                "Negative customer sentiment detected"
+            ),
+            "final_status": (
+                "Escalated to Human Support"
+            ),
+            "confidence": 0.88
+        }
+
+    # DEFAULT
     return {
         "escalate": False,
-        "reason": "AI handled successfully"
+        "reason": "Handled by AI support",
+        "final_status": "Resolved by AI",
+        "confidence": 0.95
     }

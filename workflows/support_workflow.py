@@ -1,170 +1,269 @@
-from typing import TypedDict, List
-
-from agents.crew_runner import (
-    run_triage,
-    run_resolution,
-    run_escalation
-)
-
-from rag.retriever import retrieve_docs
+from typing import TypedDict
 
 from langgraph.graph import StateGraph, END
 
+from agents.triage_agent import classify_issue
+from agents.resolution_agent import generate_response
 
-# Shared workflow state
+from rag.retriever import retrieve_context
+
+
+# WORKFLOW STATE
 class SupportState(TypedDict):
+
     query: str
+
+    history: list
+
+    sentiment: str
+
     intent: str
+
     priority: str
-    docs: List[str]
+
+    context: str
+
     response: str
+
     escalate: bool
-    escalation_reason: str
-    final_status: str
+
     confidence: float
 
-# Triage node
-# Triage node
+    final_status: str
+
+    summary: str
+
+
+# TRIAGE NODE
 def triage_node(state: SupportState):
 
-    result = run_triage(state["query"])
+    query = state["query"]
 
-    # STORE FULL TRIAGE RESULT
-    state["intent"] = str(result)
+    result = classify_issue(query)
 
-    # PRIORITY NORMALIZATION
-    priority_text = str(result).lower()
-
-    if "high" in priority_text:
-        priority = "High"
-
-    elif "medium" in priority_text:
-        priority = "Medium"
-
-    else:
-        priority = "Low"
-
-    state["priority"] = priority
-
-    return state
+    return {
+        **state,
+        "intent": result["intent"],
+        "priority": result["priority"]
+    }
 
 
-# Retrieval node
+# RAG NODE
 def retrieval_node(state: SupportState):
 
-    docs = retrieve_docs(state["query"])
+    query = state["query"]
 
-    state["docs"] = docs
+    context = retrieve_context(query)
 
-    return state
+    return {
+        **state,
+        "context": context
+    }
 
 
-# Resolution node
+# RESOLUTION NODE
 def resolution_node(state: SupportState):
 
-    response = run_resolution(
-        state["query"],
-        state["docs"]
+    query = state["query"]
+
+    context = state["context"]
+
+    history = state.get("history", [])
+
+    # FORMAT HISTORY
+    history_text = ""
+
+    history_text = history
+
+    # ENHANCED QUERY WITH MEMORY
+    enhanced_query = f"""
+    Customer Query:
+    {query}
+
+    Previous Customer Interactions:
+    {history_text}
+
+    Relevant Company Context:
+    {context}
+
+    Respond professionally and helpfully.
+    """
+
+    response = generate_response(
+        enhanced_query
     )
 
-    state["response"] = response
+    return {
+        **state,
+        "response": response
+    }
 
-    return state
 
-
-# Escalation node
+# ESCALATION NODE
 def escalation_node(state: SupportState):
 
-    query = state["query"].lower()
+    query = state["query"]
 
-    # BUSINESS RULES
-    escalation_keywords = [
-        "refund",
-        "payment",
-        "billing",
-        "fraud",
+    response = state["response"]
+
+    sentiment = state.get(
+        "sentiment",
+        "Neutral"
+    )
+
+    lower_query = query.lower()
+
+    # LEGAL / SECURITY KEYWORDS
+    legal_keywords = [
+        "suing",
         "lawsuit",
+        "lawyer",
+        "court",
         "legal",
-        "angry",
-        "cancel account"
+        "privacy breach",
+        "data leak",
+        "security breach",
+        "hack",
+        "leaked"
     ]
 
-    should_escalate = any(
-        keyword in query
-        for keyword in escalation_keywords
+    # DEFAULTS
+    escalate = False
+
+    confidence = 0.92
+
+    # LEGAL / SECURITY
+    if any(
+        word in lower_query
+        for word in legal_keywords
+    ):
+
+        escalate = True
+
+        confidence = 0.98
+
+    # NEGATIVE SENTIMENT
+    elif sentiment == "Negative":
+
+        escalate = True
+
+        confidence = 0.75
+
+    # LOW CONFIDENCE RESPONSE
+    elif len(response) < 60:
+
+        escalate = True
+
+        confidence = 0.60
+
+    final_status = (
+        "Escalated to Human Support"
+        if escalate
+        else "Resolved by AI Agent"
     )
 
-    # AI REVIEW
-    ai_result = run_escalation(
-        state["query"],
-        state["response"]
-    )
-
-    # FINAL DECISION
-    state["escalate"] = should_escalate
-
-    state["escalation_reason"] = ai_result
-    state["confidence"]= 0.92
-
-    return state
-
-# Human review node
-def human_review_node(state: SupportState):
-
-    state["final_status"] = "Escalated to Human Support"
-
-    return state
+    return {
+        **state,
+        "escalate": escalate,
+        "confidence": confidence,
+        "final_status": final_status
+    }
 
 
-# Success node
-def success_node(state: SupportState):
+# SUMMARY NODE
+def summary_node(state: SupportState):
 
-    state["final_status"] = "Resolved Automatically"
+    query = state["query"]
 
-    return state
+    response = state["response"]
+
+    sentiment = state["sentiment"]
+
+    escalate = state["escalate"]
+
+    summary = f"""
+Customer Issue:
+{query}
+
+AI Response:
+{response}
+
+Detected Sentiment:
+{sentiment}
+
+Escalation Status:
+{"Escalated to Human Support" if escalate else "Resolved by AI"}
+
+Conversation Summary:
+Customer contacted support regarding the issue above.
+AI generated an automated response and analyzed customer sentiment.
+"""
+
+    return {
+        **state,
+        "summary": summary
+    }
 
 
-# Conditional routing
-def route_escalation(state: SupportState):
-
-    if state["escalate"]:
-        return "human_review"
-
-    return "success"
-
-
-# Create workflow graph
+# BUILD GRAPH
 workflow = StateGraph(SupportState)
 
-# Add nodes
-workflow.add_node("triage", triage_node)
-workflow.add_node("retrieval", retrieval_node)
-workflow.add_node("resolution", resolution_node)
-workflow.add_node("escalation", escalation_node)
-workflow.add_node("human_review", human_review_node)
-workflow.add_node("success", success_node)
-
-# Entry point
-workflow.set_entry_point("triage")
-
-# Workflow edges
-workflow.add_edge("triage", "retrieval")
-workflow.add_edge("retrieval", "resolution")
-workflow.add_edge("resolution", "escalation")
-
-# Conditional routing
-workflow.add_conditional_edges(
-    "escalation",
-    route_escalation,
-    {
-        "human_review": "human_review",
-        "success": "success"
-    }
+workflow.add_node(
+    "triage",
+    triage_node
 )
 
-# End nodes
-workflow.add_edge("human_review", END)
-workflow.add_edge("success", END)
+workflow.add_node(
+    "retrieval",
+    retrieval_node
+)
 
-# Compile app
+workflow.add_node(
+    "resolution",
+    resolution_node
+)
+
+workflow.add_node(
+    "escalation",
+    escalation_node
+)
+
+workflow.add_node(
+    "summary",
+    summary_node
+)
+
+
+# FLOW
+workflow.set_entry_point(
+    "triage"
+)
+
+workflow.add_edge(
+    "triage",
+    "retrieval"
+)
+
+workflow.add_edge(
+    "retrieval",
+    "resolution"
+)
+
+workflow.add_edge(
+    "resolution",
+    "escalation"
+)
+
+workflow.add_edge(
+    "escalation",
+    "summary"
+)
+
+workflow.add_edge(
+    "summary",
+    END
+)
+
+
+# COMPILE
 app = workflow.compile()
