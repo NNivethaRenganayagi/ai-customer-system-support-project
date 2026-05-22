@@ -78,11 +78,26 @@ The system automates customer query handling, ticket escalation, sentiment analy
 
 ---
 
-## Streamlit Dashboard
+## Dashboard Screenshots
 
-### Running Application Screenshot
+### Customer Chatbot
+![Customer Dashboard](assets/dashboard1.png)
 
-![Dashboard Screenshot](assets/dashboard1.png)(assets/dashboard2.png)(assets/dashboard3.png)(assets/dashboard4.png)(assets/dashboard5.png)
+### Workflow details
+
+![Workflow details](assets/dashboard2.png)
+
+### Admin Analytics and Knowledge base dashboard
+
+![Admin Analytics and Knowledge Base Upload](assets/dashboard3.png)
+
+### Escalation Queue
+
+![Escalation Queue](assets/dashboard4.png)
+
+### Human agent response and Conversation History
+
+![Human Agent Response and Conversation History](assets/dashboard5.png)
 
 ---
 
