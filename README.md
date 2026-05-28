@@ -11,7 +11,6 @@ The system automates customer query handling, ticket escalation, sentiment analy
 ### Customer Features
 
 * AI-powered customer support chatbot
-* Voice input support
 * Smart ticket generation
 * Conversation memory
 * Sentiment analysis

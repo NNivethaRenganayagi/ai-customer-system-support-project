@@ -1,10 +1,9 @@
 import streamlit as st
-import pandas as pd
 import uuid
+import os
+
 from dotenv import load_dotenv
 load_dotenv()
-
-import os
 
 from workflows.support_workflow import app as workflow_app
 
@@ -29,7 +28,6 @@ from utils.logger import (
 )
 
 from utils.memory import get_user_history
-
 from utils.sentiment import analyze_sentiment
 
 
@@ -80,6 +78,17 @@ def clear_session():
 
 if "authenticated" not in st.session_state:
     st.session_state.authenticated = False
+
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+if "stats" not in st.session_state:
+
+    st.session_state.stats = {
+        "total_queries": 0,
+        "escalations": 0,
+        "resolved": 0
+    }
 
 
 # =====================================================
@@ -182,27 +191,6 @@ if not st.session_state.authenticated:
 
 
 # =====================================================
-# CHAT SESSION
-# =====================================================
-
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-
-
-if "stats" not in st.session_state:
-
-    st.session_state.stats = {
-        "total_queries": 0,
-        "escalations": 0,
-        "resolved": 0,
-        "recent_queries": [],
-        "positive": 0,
-        "neutral": 0,
-        "negative": 0
-    }
-
-
-# =====================================================
 # CUSTOMER CHATBOT
 # =====================================================
 
@@ -242,24 +230,6 @@ if st.session_state.role == "customer":
                 "history": user_history,
                 "sentiment": sentiment
             })
-
-        if sentiment == "Positive":
-
-            st.session_state.stats[
-                "positive"
-            ] += 1
-
-        elif sentiment == "Negative":
-
-            st.session_state.stats[
-                "negative"
-            ] += 1
-
-        else:
-
-            st.session_state.stats[
-                "neutral"
-            ] += 1
 
         summary = f"""
 Customer Issue:
@@ -305,10 +275,6 @@ AI generated an automated response and analyzed customer sentiment.
             "total_queries"
         ] += 1
 
-        st.session_state.stats[
-            "recent_queries"
-        ].append(query)
-
         if result["escalate"]:
 
             add_escalation({
@@ -350,26 +316,16 @@ with st.sidebar:
     st.title("⚙️ Dashboard")
 
     st.write(
-        f"Logged in as: "
-        f"{st.session_state.username}"
+        f"Logged in as: {st.session_state.username}"
     )
 
     st.write(
-        f"Role: "
-        f"{st.session_state.role}"
+        f"Role: {st.session_state.role}"
     )
 
     st.markdown("---")
 
     if st.session_state.role == "customer":
-
-        st.subheader("👤 Customer Panel")
-
-        st.info(
-            "Submit support requests and track tickets."
-        )
-
-        st.markdown("---")
 
         st.subheader("🎫 My Support Tickets")
 
@@ -405,12 +361,6 @@ with st.sidebar:
 
                         st.info(
                             ticket["human_response"]
-                        )
-
-                    else:
-
-                        st.info(
-                            "No admin response yet"
                         )
 
         else:
@@ -451,22 +401,17 @@ if st.session_state.role == "admin":
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        st.metric(
-            "Total Queries",
-            total_queries
-        )
+        st.metric("Total Queries", total_queries)
 
     with col2:
-        st.metric(
-            "Resolved by AI",
-            resolved
-        )
+        st.metric("Resolved by AI", resolved)
 
     with col3:
-        st.metric(
-            "Escalations",
-            escalations
-        )
+        st.metric("Escalations", escalations)
+
+    # =====================================================
+    # KNOWLEDGE BASE
+    # =====================================================
 
     st.markdown("---")
 
@@ -481,15 +426,17 @@ if st.session_state.role == "admin":
 
     if uploaded_file:
 
+        os.makedirs(
+            "knowledge_base",
+            exist_ok=True
+        )
+
         save_path = os.path.join(
             "knowledge_base",
             uploaded_file.name
         )
 
-        with open(
-            save_path,
-            "wb"
-        ) as file:
+        with open(save_path, "wb") as file:
 
             file.write(
                 uploaded_file.getbuffer()
@@ -509,6 +456,10 @@ if st.session_state.role == "admin":
             "Vector database updated!"
         )
 
+    # =====================================================
+    # ESCALATION QUEUE
+    # =====================================================
+
     st.markdown("---")
 
     st.subheader("🚨 Escalation Queue")
@@ -517,9 +468,7 @@ if st.session_state.role == "admin":
 
     if escalations_data:
 
-        for ticket in reversed(
-            escalations_data
-        ):
+        for ticket in reversed(escalations_data):
 
             with st.expander(
                 f"Ticket {ticket['ticket_id']}"
@@ -597,16 +546,60 @@ if st.session_state.role == "admin":
 
                     st.rerun()
 
-                if "human_response" in ticket:
-
-                    st.info(
-                        ticket["human_response"]
-                    )
-
     else:
 
         st.success(
             "No escalated tickets"
+        )
+
+    # =====================================================
+    # CONVERSATION HISTORY
+    # =====================================================
+
+    st.markdown("---")
+
+    st.subheader(
+        "📝 Conversation History"
+    )
+
+    conversations = load_conversations()
+
+    search_term = st.text_input(
+        "Search Conversations"
+    )
+
+    filtered_conversations = []
+
+    if search_term:
+
+        for convo in conversations:
+
+            if search_term.lower() in convo.lower():
+
+                filtered_conversations.append(
+                    convo
+                )
+
+    else:
+
+        filtered_conversations = conversations
+
+    if filtered_conversations:
+
+        for convo in reversed(
+            filtered_conversations[-5:]
+        ):
+
+            with st.expander(
+                "Conversation Record"
+            ):
+
+                st.text(convo)
+
+    else:
+
+        st.info(
+            "No conversations found"
         )
 
 
@@ -637,8 +630,7 @@ if st.session_state.role == "customer":
                 )
 
                 st.caption(
-                    f"🎫 Ticket ID: "
-                    f"{message['ticket_id']}"
+                    f"🎫 Ticket ID: {message['ticket_id']}"
                 )
 
                 with st.expander(
@@ -646,33 +638,20 @@ if st.session_state.role == "customer":
                 ):
 
                     st.write("🎯 Intent:")
-
-                    st.info(
-                        message["intent"]
-                    )
+                    st.info(message["intent"])
 
                     st.write("⚠️ Priority:")
-
-                    st.warning(
-                        message["priority"]
-                    )
+                    st.warning(message["priority"])
 
                     st.write("😊 Sentiment:")
-
-                    st.info(
-                        message["sentiment"]
-                    )
+                    st.info(message["sentiment"])
 
                     st.write(
                         "Confidence Score:"
                     )
 
                     st.progress(
-                        int(
-                            message[
-                                "confidence"
-                            ] * 100
-                        )
+                        float(message["confidence"])
                     )
 
                     st.write(
@@ -704,4 +683,3 @@ if st.session_state.role == "customer":
                 st.success(
                     message["content"]
                 )
-
