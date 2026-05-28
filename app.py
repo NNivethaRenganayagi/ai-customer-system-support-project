@@ -1,3 +1,7 @@
+# ============================
+# app.py
+# ============================
+
 import streamlit as st
 import uuid
 import os
@@ -53,27 +57,7 @@ create_default_admin()
 
 
 # =====================================================
-# CLEAR SESSION
-# =====================================================
-
-def clear_session():
-
-    keys_to_clear = [
-        "authenticated",
-        "username",
-        "role",
-        "messages",
-        "stats"
-    ]
-
-    for key in keys_to_clear:
-
-        if key in st.session_state:
-            del st.session_state[key]
-
-
-# =====================================================
-# SESSION STATE
+# SESSION
 # =====================================================
 
 if "authenticated" not in st.session_state:
@@ -82,13 +66,24 @@ if "authenticated" not in st.session_state:
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-if "stats" not in st.session_state:
 
-    st.session_state.stats = {
-        "total_queries": 0,
-        "escalations": 0,
-        "resolved": 0
-    }
+# =====================================================
+# CLEAR SESSION
+# =====================================================
+
+def clear_session():
+
+    keys = [
+        "authenticated",
+        "username",
+        "role",
+        "messages"
+    ]
+
+    for key in keys:
+
+        if key in st.session_state:
+            del st.session_state[key]
 
 
 # =====================================================
@@ -127,14 +122,12 @@ if not st.session_state.authenticated:
 
             if user:
 
-                role = user[0]
-
                 st.session_state.authenticated = True
                 st.session_state.username = username
-                st.session_state.role = role
+                st.session_state.role = user[0]
 
                 st.success(
-                    f"Welcome {username}!"
+                    f"Welcome {username}"
                 )
 
                 st.rerun()
@@ -142,7 +135,7 @@ if not st.session_state.authenticated:
             else:
 
                 st.error(
-                    "Invalid username or password"
+                    "Invalid credentials"
                 )
 
     # REGISTER
@@ -169,12 +162,6 @@ if not st.session_state.authenticated:
                     "Username already exists"
                 )
 
-            elif len(new_password) < 4:
-
-                st.warning(
-                    "Password too short"
-                )
-
             else:
 
                 add_user(
@@ -184,14 +171,14 @@ if not st.session_state.authenticated:
                 )
 
                 st.success(
-                    "Account created successfully!"
+                    "Account created successfully"
                 )
 
     st.stop()
 
 
 # =====================================================
-# CUSTOMER CHATBOT
+# CUSTOMER PANEL
 # =====================================================
 
 if st.session_state.role == "customer":
@@ -200,18 +187,20 @@ if st.session_state.role == "customer":
         "Enter customer issue..."
     )
 
+    st.button("🎤 Voice Input")
+
     if query and query.strip():
 
         ticket_id = str(uuid.uuid4())[:8]
-
-        user_history = get_user_history(
-            st.session_state.username
-        )
 
         st.session_state.messages.append({
             "role": "user",
             "content": query
         })
+
+        user_history = get_user_history(
+            st.session_state.username
+        )
 
         sentiment_result = analyze_sentiment(
             query
@@ -222,7 +211,7 @@ if st.session_state.role == "customer":
         ]
 
         with st.spinner(
-            "AI agents processing request..."
+            "AI agents processing..."
         ):
 
             result = workflow_app.invoke({
@@ -241,12 +230,8 @@ AI Response:
 Detected Sentiment:
 {sentiment}
 
-Escalation Status:
-{"Escalated to Human Support" if result["escalate"] else "Resolved by AI"}
-
-Conversation Summary:
-Customer contacted support regarding the issue above.
-AI generated an automated response and analyzed customer sentiment.
+Escalation:
+{"Yes" if result["escalate"] else "No"}
 """
 
         st.session_state.messages.append({
@@ -263,17 +248,13 @@ AI generated an automated response and analyzed customer sentiment.
         escalation_status = (
             "🚨 Escalated to Human Support"
             if result["escalate"]
-            else "✅ Resolved by AI Agent"
+            else "✅ Resolved by AI"
         )
 
         st.session_state.messages.append({
             "role": "status",
             "content": escalation_status
         })
-
-        st.session_state.stats[
-            "total_queries"
-        ] += 1
 
         if result["escalate"]:
 
@@ -285,16 +266,6 @@ AI generated an automated response and analyzed customer sentiment.
                 "priority": result["priority"],
                 "status": "Open"
             })
-
-            st.session_state.stats[
-                "escalations"
-            ] += 1
-
-        else:
-
-            st.session_state.stats[
-                "resolved"
-            ] += 1
 
         save_conversation(
             username=st.session_state.username,
@@ -316,7 +287,7 @@ with st.sidebar:
     st.title("⚙️ Dashboard")
 
     st.write(
-        f"Logged in as: {st.session_state.username}"
+        f"User: {st.session_state.username}"
     )
 
     st.write(
@@ -327,15 +298,15 @@ with st.sidebar:
 
     if st.session_state.role == "customer":
 
-        st.subheader("🎫 My Support Tickets")
+        st.subheader("🎫 My Tickets")
 
-        user_tickets = get_user_tickets(
+        tickets = get_user_tickets(
             st.session_state.username
         )
 
-        if user_tickets:
+        if tickets:
 
-            for ticket in reversed(user_tickets):
+            for ticket in reversed(tickets):
 
                 with st.expander(
                     f"Ticket {ticket['ticket_id']}"
@@ -345,10 +316,6 @@ with st.sidebar:
                         f"Issue: {ticket['query']}"
                     )
 
-                    st.write(
-                        f"Intent: {ticket['intent']}"
-                    )
-
                     st.warning(
                         f"Status: {ticket['status']}"
                     )
@@ -356,18 +323,8 @@ with st.sidebar:
                     if "human_response" in ticket:
 
                         st.success(
-                            "👨‍💼 Admin Response"
-                        )
-
-                        st.info(
                             ticket["human_response"]
                         )
-
-        else:
-
-            st.info(
-                "No support tickets found"
-            )
 
     st.markdown("---")
 
@@ -379,17 +336,16 @@ with st.sidebar:
 
 
 # =====================================================
-# ADMIN DASHBOARD
+# ADMIN PANEL
 # =====================================================
 
 if st.session_state.role == "admin":
 
-    st.subheader("👨‍💼 Admin Panel")
+    st.subheader("👨‍💼 Admin Dashboard")
 
     st.markdown("---")
 
-    st.subheader("📊 Analytics")
-
+    # ANALYTICS
     conversations = load_conversations()
 
     total_queries = len(conversations)
@@ -400,24 +356,25 @@ if st.session_state.role == "admin":
 
     col1, col2, col3 = st.columns(3)
 
-    with col1:
-        st.metric("Total Queries", total_queries)
+    col1.metric(
+        "Total Queries",
+        total_queries
+    )
 
-    with col2:
-        st.metric("Resolved by AI", resolved)
+    col2.metric(
+        "Resolved",
+        resolved
+    )
 
-    with col3:
-        st.metric("Escalations", escalations)
+    col3.metric(
+        "Escalations",
+        escalations
+    )
 
-    # =====================================================
     # KNOWLEDGE BASE
-    # =====================================================
-
     st.markdown("---")
 
-    st.subheader(
-        "📚 Upload Knowledge Base"
-    )
+    st.subheader("📚 Upload Knowledge Base")
 
     uploaded_file = st.file_uploader(
         "Upload TXT or PDF",
@@ -442,24 +399,15 @@ if st.session_state.role == "admin":
                 uploaded_file.getbuffer()
             )
 
-        from rag.retriever import (
-            save_vector_store
-        )
+        from rag.retriever import save_vector_store
 
         save_vector_store()
 
         st.success(
-            f"{uploaded_file.name} uploaded!"
+            "Knowledge base updated"
         )
 
-        st.info(
-            "Vector database updated!"
-        )
-
-    # =====================================================
     # ESCALATION QUEUE
-    # =====================================================
-
     st.markdown("---")
 
     st.subheader("🚨 Escalation Queue")
@@ -491,7 +439,7 @@ if st.session_state.role == "admin":
                 )
 
                 st.warning(
-                    f"Current Status: {ticket['status']}"
+                    f"Status: {ticket['status']}"
                 )
 
                 new_status = st.selectbox(
@@ -515,19 +463,17 @@ if st.session_state.role == "admin":
                     )
 
                     st.success(
-                        "Status updated!"
+                        "Status updated"
                     )
 
                     st.rerun()
 
-                st.markdown("---")
-
                 st.subheader(
-                    "👨‍💼 Human Agent Response"
+                    "👨‍💼 Human Response"
                 )
 
                 human_reply = st.text_area(
-                    "Write response",
+                    "Reply",
                     key=f"reply_{ticket['ticket_id']}"
                 )
 
@@ -541,7 +487,7 @@ if st.session_state.role == "admin":
                     )
 
                     st.success(
-                        "Human response saved!"
+                        "Reply sent"
                     )
 
                     st.rerun()
@@ -549,46 +495,19 @@ if st.session_state.role == "admin":
     else:
 
         st.success(
-            "No escalated tickets"
+            "No escalations"
         )
 
-    # =====================================================
     # CONVERSATION HISTORY
-    # =====================================================
-
     st.markdown("---")
 
     st.subheader(
         "📝 Conversation History"
     )
 
-    conversations = load_conversations()
+    if conversations:
 
-    search_term = st.text_input(
-        "Search Conversations"
-    )
-
-    filtered_conversations = []
-
-    if search_term:
-
-        for convo in conversations:
-
-            if search_term.lower() in convo.lower():
-
-                filtered_conversations.append(
-                    convo
-                )
-
-    else:
-
-        filtered_conversations = conversations
-
-    if filtered_conversations:
-
-        for convo in reversed(
-            filtered_conversations[-5:]
-        ):
+        for convo in reversed(conversations[-10:]):
 
             with st.expander(
                 "Conversation Record"
@@ -637,17 +556,16 @@ if st.session_state.role == "customer":
                     "🔍 Workflow Details"
                 ):
 
-                    st.write("🎯 Intent:")
-                    st.info(message["intent"])
+                    st.info(
+                        f"Intent: {message['intent']}"
+                    )
 
-                    st.write("⚠️ Priority:")
-                    st.warning(message["priority"])
+                    st.warning(
+                        f"Priority: {message['priority']}"
+                    )
 
-                    st.write("😊 Sentiment:")
-                    st.info(message["sentiment"])
-
-                    st.write(
-                        "Confidence Score:"
+                    st.info(
+                        f"Sentiment: {message['sentiment']}"
                     )
 
                     st.progress(
@@ -656,10 +574,6 @@ if st.session_state.role == "customer":
 
                     st.write(
                         f"{int(message['confidence'] * 100)}%"
-                    )
-
-                    st.write(
-                        "📝 AI Conversation Summary"
                     )
 
                     st.text_area(

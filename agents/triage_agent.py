@@ -1,82 +1,71 @@
-from openai import OpenAI
+from langchain_openai import ChatOpenAI
+from langchain_core.prompts import ChatPromptTemplate
 
-from dotenv import load_dotenv
-
-import os
-
-
-load_dotenv()
-
-
-client = OpenAI(
-    base_url="https://integrate.api.nvidia.com/v1",
-    api_key=os.getenv("NVIDIA_API_KEY")
+llm = ChatOpenAI(
+    temperature=0
 )
+
+prompt = ChatPromptTemplate.from_template(
+    """
+You are a customer support triage agent.
+
+Classify the issue.
+
+Customer Query:
+{query}
+
+Return:
+
+Intent: <intent>
+Priority: <Low/Medium/High>
+Confidence: <0-1>
+"""
+)
+
+chain = prompt | llm
 
 
 def classify_issue(query):
 
-    query_lower = query.lower()
+    response = chain.invoke({
+        "query": query
+    })
 
-    # SECURITY / LEGAL
-    if any(word in query_lower for word in [
-        "hack",
-        "data leak",
-        "privacy",
-        "security",
-        "suing",
-        "lawsuit",
-        "court",
-        "lawyer"
-    ]):
+    text = response.content
 
-        return {
-            "intent": "Security Breach / Legal Complaint",
-            "priority": "High"
-        }
+    intent = "General Inquiry"
+    priority = "Low"
+    confidence = 0.8
 
-    # BILLING
-    elif any(word in query_lower for word in [
-        "refund",
-        "payment",
-        "charged",
-        "billing",
-        "subscription"
-    ]):
+    try:
 
-        return {
-            "intent": "Billing Issue",
-            "priority": "Medium"
-        }
+        lines = text.split("\n")
 
-    # TECHNICAL
-    elif any(word in query_lower for word in [
-        "error",
-        "bug",
-        "not working",
-        "failed",
-        "issue"
-    ]):
+        for line in lines:
 
-        return {
-            "intent": "Technical Support",
-            "priority": "Medium"
-        }
+            if "Intent:" in line:
 
-    # ACCOUNT
-    elif any(word in query_lower for word in [
-        "login",
-        "password",
-        "account"
-    ]):
+                intent = line.split(
+                    ":"
+                )[1].strip()
 
-        return {
-            "intent": "Account Support",
-            "priority": "Low"
-        }
+            elif "Priority:" in line:
 
-    # DEFAULT
+                priority = line.split(
+                    ":"
+                )[1].strip()
+
+            elif "Confidence:" in line:
+
+                confidence = float(
+                    line.split(":")[1].strip()
+                )
+
+    except:
+        pass
+
     return {
-        "intent": "General Customer Support",
-        "priority": "Low"
+        "intent": intent,
+        "priority": priority,
+        "confidence": confidence
     }
