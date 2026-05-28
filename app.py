@@ -1,11 +1,10 @@
 import streamlit as st
 import pandas as pd
-#import speech_recognition as sr
 import uuid
-import os
-
 from dotenv import load_dotenv
 load_dotenv()
+
+import os
 
 from workflows.support_workflow import app as workflow_app
 
@@ -30,6 +29,7 @@ from utils.logger import (
 )
 
 from utils.memory import get_user_history
+
 from utils.sentiment import analyze_sentiment
 
 
@@ -48,36 +48,11 @@ st.markdown("---")
 
 
 # =====================================================
-# INITIALIZE DATABASE + ADMIN
+# INITIALIZE ADMIN
 # =====================================================
 
 create_default_admin()
 
-
-# =====================================================
-# VOICE INPUT
-# =====================================================
-
-"""def listen_to_voice():
-
-    recognizer = sr.Recognizer()
-
-    with sr.Microphone() as source:
-
-        st.info("🎤 Listening...")
-
-        audio = recognizer.listen(source)
-
-    try:
-
-        text = recognizer.recognize_google(audio)
-
-        return text
-
-    except Exception:
-
-        return None
-"""
 
 # =====================================================
 # CLEAR SESSION
@@ -100,11 +75,10 @@ def clear_session():
 
 
 # =====================================================
-# LOGIN SESSION
+# SESSION STATE
 # =====================================================
 
 if "authenticated" not in st.session_state:
-
     st.session_state.authenticated = False
 
 
@@ -208,17 +182,12 @@ if not st.session_state.authenticated:
 
 
 # =====================================================
-# SESSION MEMORY
+# CHAT SESSION
 # =====================================================
 
 if "messages" not in st.session_state:
-
     st.session_state.messages = []
 
-
-# =====================================================
-# DASHBOARD STATS
-# =====================================================
 
 if "stats" not in st.session_state:
 
@@ -243,29 +212,6 @@ if st.session_state.role == "customer":
         "Enter customer issue..."
     )
 
-    voice_button = st.button(
-        "🎤 Speak"
-    )
-
-   """ if voice_button:
-
-        voice_query = listen_to_voice()
-
-        if voice_query:
-
-            st.success(
-                f"You said: {voice_query}"
-            )
-
-            query = voice_query
-
-        else:
-
-            st.error(
-                "Could not recognize voice"
-            )"""
-
-    # PROCESS QUERY
     if query and query.strip():
 
         ticket_id = str(uuid.uuid4())[:8]
@@ -279,7 +225,6 @@ if st.session_state.role == "customer":
             "content": query
         })
 
-        # SENTIMENT
         sentiment_result = analyze_sentiment(
             query
         )
@@ -288,7 +233,6 @@ if st.session_state.role == "customer":
             "sentiment"
         ]
 
-        # WORKFLOW
         with st.spinner(
             "AI agents processing request..."
         ):
@@ -299,7 +243,24 @@ if st.session_state.role == "customer":
                 "sentiment": sentiment
             })
 
-        # SUMMARY
+        if sentiment == "Positive":
+
+            st.session_state.stats[
+                "positive"
+            ] += 1
+
+        elif sentiment == "Negative":
+
+            st.session_state.stats[
+                "negative"
+            ] += 1
+
+        else:
+
+            st.session_state.stats[
+                "neutral"
+            ] += 1
+
         summary = f"""
 Customer Issue:
 {query}
@@ -318,7 +279,6 @@ Customer contacted support regarding the issue above.
 AI generated an automated response and analyzed customer sentiment.
 """
 
-        # STORE AI RESPONSE
         st.session_state.messages.append({
             "role": "assistant",
             "ticket_id": ticket_id,
@@ -330,7 +290,6 @@ AI generated an automated response and analyzed customer sentiment.
             "summary": summary
         })
 
-        # STATUS
         escalation_status = (
             "🚨 Escalated to Human Support"
             if result["escalate"]
@@ -342,10 +301,13 @@ AI generated an automated response and analyzed customer sentiment.
             "content": escalation_status
         })
 
-        # STATS
         st.session_state.stats[
             "total_queries"
         ] += 1
+
+        st.session_state.stats[
+            "recent_queries"
+        ].append(query)
 
         if result["escalate"]:
 
@@ -368,7 +330,6 @@ AI generated an automated response and analyzed customer sentiment.
                 "resolved"
             ] += 1
 
-        # SAVE LOG
         save_conversation(
             username=st.session_state.username,
             ticket_id=ticket_id,
@@ -400,14 +361,12 @@ with st.sidebar:
 
     st.markdown("---")
 
-    # CUSTOMER SIDEBAR
     if st.session_state.role == "customer":
 
         st.subheader("👤 Customer Panel")
 
         st.info(
-            "Submit support requests and "
-            "track your tickets."
+            "Submit support requests and track tickets."
         )
 
         st.markdown("---")
@@ -477,7 +436,6 @@ if st.session_state.role == "admin":
 
     st.subheader("👨‍💼 Admin Panel")
 
-    # ANALYTICS
     st.markdown("---")
 
     st.subheader("📊 Analytics")
@@ -510,7 +468,6 @@ if st.session_state.role == "admin":
             escalations
         )
 
-    # KNOWLEDGE BASE
     st.markdown("---")
 
     st.subheader(
@@ -552,7 +509,6 @@ if st.session_state.role == "admin":
             "Vector database updated!"
         )
 
-    # ESCALATION QUEUE
     st.markdown("---")
 
     st.subheader("🚨 Escalation Queue")
@@ -586,8 +542,7 @@ if st.session_state.role == "admin":
                 )
 
                 st.warning(
-                    f"Current Status: "
-                    f"{ticket['status']}"
+                    f"Current Status: {ticket['status']}"
                 )
 
                 new_status = st.selectbox(
@@ -654,58 +609,6 @@ if st.session_state.role == "admin":
             "No escalated tickets"
         )
 
-    # CONVERSATION HISTORY
-    st.markdown("---")
-
-    st.subheader(
-        "📝 Conversation History"
-    )
-
-    conversations = load_conversations()
-
-    search_term = st.text_input(
-        "Search Conversations"
-    )
-
-    filtered_conversations = []
-
-    if search_term:
-
-        for convo in conversations:
-
-            if (
-                search_term.lower()
-                in convo.lower()
-            ):
-
-                filtered_conversations.append(
-                    convo
-                )
-
-    else:
-
-        filtered_conversations = (
-            conversations
-        )
-
-    if filtered_conversations:
-
-        for convo in reversed(
-            filtered_conversations[-5:]
-        ):
-
-            with st.expander(
-                "Conversation Record"
-            ):
-
-                st.text(convo)
-
-    else:
-
-        st.info(
-            "No conversations found"
-        )
-
 
 # =====================================================
 # DISPLAY CHAT HISTORY
@@ -743,16 +646,19 @@ if st.session_state.role == "customer":
                 ):
 
                     st.write("🎯 Intent:")
+
                     st.info(
                         message["intent"]
                     )
 
                     st.write("⚠️ Priority:")
+
                     st.warning(
                         message["priority"]
                     )
 
                     st.write("😊 Sentiment:")
+
                     st.info(
                         message["sentiment"]
                     )
@@ -798,3 +704,4 @@ if st.session_state.role == "customer":
                 st.success(
                     message["content"]
                 )
+
