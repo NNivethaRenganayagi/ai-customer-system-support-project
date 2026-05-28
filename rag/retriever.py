@@ -1,163 +1,109 @@
 import os
 
-from pypdf import PdfReader
+from langchain_community.vectorstores import FAISS
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_community.document_loaders import PyPDFLoader, TextLoader
 
-from langchain_text_splitters import (
-    RecursiveCharacterTextSplitter
-)
+VECTOR_DB_PATH = "faiss_index"
 
-from langchain_community.vectorstores import (
-    FAISS
-)
-
-from langchain_huggingface import (
-    HuggingFaceEmbeddings
-)
-
-
-# EMBEDDINGS MODEL
-embeddings = HuggingFaceEmbeddings(
+embedding_model = HuggingFaceEmbeddings(
     model_name="sentence-transformers/all-MiniLM-L6-v2"
 )
 
-VECTOR_DB_PATH = "vector_store/faiss_index"
 
-
-# READ TXT FILE
-def read_txt_file(path):
-
-    with open(
-        path,
-        "r",
-        encoding="utf-8"
-    ) as file:
-
-        return file.read()
-
-
-# READ PDF FILE
-def read_pdf_file(path):
-
-    reader = PdfReader(path)
-
-    text = ""
-
-    for page in reader.pages:
-
-        extracted = page.extract_text()
-
-        if extracted:
-
-            text += extracted + "\n"
-
-    return text
-
-
-# LOAD DOCUMENTS
 def load_documents():
 
     documents = []
 
-    folder = "knowledge_base"
+    knowledge_path = "knowledge_base"
 
-    if not os.path.exists(folder):
+    if not os.path.exists(knowledge_path):
+        os.makedirs(knowledge_path)
 
-        os.makedirs(folder)
+    for file in os.listdir(knowledge_path):
 
-    for filename in os.listdir(folder):
-
-        path = os.path.join(
-            folder,
-            filename
+        file_path = os.path.join(
+            knowledge_path,
+            file
         )
 
-        if filename.endswith(".txt"):
+        try:
 
-            documents.append(
-                read_txt_file(path)
-            )
+            if file.endswith(".pdf"):
 
-        elif filename.endswith(".pdf"):
+                loader = PyPDFLoader(file_path)
+                documents.extend(loader.load())
 
-            documents.append(
-                read_pdf_file(path)
-            )
+            elif file.endswith(".txt"):
+
+                loader = TextLoader(file_path)
+                documents.extend(loader.load())
+
+        except Exception as e:
+
+            print(f"Error loading {file}: {e}")
 
     return documents
 
 
-# BUILD VECTOR STORE
-def build_vector_store():
+def save_vector_store():
 
-    docs = load_documents()
+    documents = load_documents()
 
-    if not docs:
+    if not documents:
 
-        docs = [
-            "Refunds are available within 7 days.",
-            "Critical outages are escalated immediately.",
-            "Security breaches require human review."
-        ]
+        print("No documents found")
+        return
 
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=500,
         chunk_overlap=50
     )
 
-    split_docs = splitter.create_documents(
-        docs
+    split_docs = splitter.split_documents(
+        documents
     )
 
     vectorstore = FAISS.from_documents(
         split_docs,
-        embeddings
-    )
-
-    return vectorstore
-
-
-# SAVE VECTOR STORE
-def save_vector_store():
-
-    vectorstore = build_vector_store()
-
-    os.makedirs(
-        "vector_store",
-        exist_ok=True
+        embedding_model
     )
 
     vectorstore.save_local(
         VECTOR_DB_PATH
     )
 
+    print("FAISS index saved")
 
-# LOAD VECTOR STORE
-def load_vector_store():
+
+def retrieve_context(query):
 
     if not os.path.exists(VECTOR_DB_PATH):
 
-        save_vector_store()
+        print("FAISS index not found")
+        return ""
 
-    vectorstore = FAISS.load_local(
-        VECTOR_DB_PATH,
-        embeddings,
-        allow_dangerous_deserialization=True
-    )
+    try:
 
-    return vectorstore
+        vectorstore = FAISS.load_local(
+            VECTOR_DB_PATH,
+            embedding_model,
+            allow_dangerous_deserialization=True
+        )
 
+        docs = vectorstore.similarity_search(
+            query,
+            k=3
+        )
 
-# RETRIEVE CONTEXT
-def retrieve_context(query):
+        context = "\n".join(
+            [doc.page_content for doc in docs]
+        )
 
-    vectorstore = load_vector_store()
+        return context
 
-    docs = vectorstore.similarity_search(
-        query,
-        k=2
-    )
+    except Exception as e:
 
-    return "\n".join([
-        doc.page_content
-        for doc in docs
-    ])
+        print(f"Retriever error: {e}")
+        return ""
