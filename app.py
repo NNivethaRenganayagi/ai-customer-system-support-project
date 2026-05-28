@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-import speech_recognition as sr
+#import speech_recognition as sr
 import uuid
 import os
 
@@ -58,7 +58,7 @@ create_default_admin()
 # VOICE INPUT
 # =====================================================
 
-def listen_to_voice():
+"""def listen_to_voice():
 
     recognizer = sr.Recognizer()
 
@@ -77,7 +77,7 @@ def listen_to_voice():
     except Exception:
 
         return None
-
+"""
 
 # =====================================================
 # CLEAR SESSION
@@ -247,7 +247,7 @@ if st.session_state.role == "customer":
         "🎤 Speak"
     )
 
-    if voice_button:
+   """ if voice_button:
 
         voice_query = listen_to_voice()
 
@@ -263,7 +263,7 @@ if st.session_state.role == "customer":
 
             st.error(
                 "Could not recognize voice"
-            )
+            )"""
 
     # PROCESS QUERY
     if query and query.strip():

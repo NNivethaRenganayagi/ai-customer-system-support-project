@@ -7,9 +7,20 @@ from langchain_community.document_loaders import PyPDFLoader, TextLoader
 
 VECTOR_DB_PATH = "faiss_index"
 
-embedding_model = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-MiniLM-L6-v2"
-)
+embedding_model = None
+
+
+def get_embedding_model():
+
+    global embedding_model
+
+    if embedding_model is None:
+
+        embedding_model = HuggingFaceEmbeddings(
+            model_name="sentence-transformers/all-MiniLM-L6-v2"
+        )
+
+    return embedding_model
 
 
 def load_documents():
@@ -67,7 +78,7 @@ def save_vector_store():
 
     vectorstore = FAISS.from_documents(
         split_docs,
-        embedding_model
+        get_embedding_model()
     )
 
     vectorstore.save_local(
@@ -88,7 +99,7 @@ def retrieve_context(query):
 
         vectorstore = FAISS.load_local(
             VECTOR_DB_PATH,
-            embedding_model,
+            get_embedding_model(),
             allow_dangerous_deserialization=True
         )
 
